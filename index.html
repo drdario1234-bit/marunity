@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MarUnity LIVE Tex</title>
 <link rel="stylesheet" href="styles.css">
+<script src="https://www.paypal.com/sdk/js?client-id=AfBVBoFqS_twKmJb1n5zI0h_gKC4pZUWopAkP0jhDFAVXzzYGdS6g8RdiQ6w61ePZYTNXU3tpwCDbKVb&currency=USD&vault=true&intent=subscription"></script>
 </head>
 <body>
 
@@ -343,10 +344,8 @@
 
       <!-- BOTONES FIJOS CON LOGO REAL -->
       <div style="display:flex; flex-direction:column; gap:12px; margin-top:18px;">
-        <a href="TU-LINK-DE-PAYPAL" style="display:flex; align-items:center; justify-content:center; gap:10px; background:#003087; padding:15px; border-radius:12px; color:#fff; font-weight:800; text-decoration:none;">
-          <img src="https://www.paypalobjects.com/webstatic/mktg/Logo/pp-logo-100px.png" style="height:26px; background:#fff; padding:4px 8px; border-radius:6px;">
-          Pagar con PayPal
-        </a>
+        <div id="paypal-button-container" style="margin-top:18px;"></div>
+<p id="paypal-status" style="color:#94a3b8; font-size:13px; text-align:center;"></p>
         <a href="TU-LINK-DE-MERCADO-PAGO" style="display:flex; align-items:center; justify-content:center; gap:10px; background:#009EE3; padding:15px; border-radius:12px; color:#fff; font-weight:800; text-decoration:none;">
           <img src="https://upload.wikimedia.org/wikipedia/commons/d/d4/Mercado_Pago_logo.png" style="height:26px; background:#fff; padding:4px 8px; border-radius:6px;">
           Pagar con Mercado Pago
@@ -405,8 +404,7 @@
   <div class="overlay-header"><img src="logo.png" alt="MarUnity" class="logo-img-sm"><b>MarUnity</b><span class="Tex-on">● Tex ON</span></div>
   <div class="overlay-row"><span>🎙️ Tex de voz</span><label class="switch small"><input type="checkbox" id="switch-overlay" checked><span class="slider"></span></label></div>
 </div>
-
-<button id="btn-mic-float" type="button" style="position: fixed; bottom: 20px; right: 20px; z-index: 9999; width: 56px; height: 56px; border-radius: 50%; border: none; background: #a855f7; color: #fff; font-size: 24px; cursor: pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.4);">🎙️</button>
+<button id="btn-mic-float" type="button">🎙️</button>
 <!-- BANNER AJUSTE DE SESION -->
 <div id="sesion-fondo" class="sesion-fondo hidden"></div>
 <div id="sesion-sheet" class="sesion-sheet">
