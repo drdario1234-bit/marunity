@@ -151,10 +151,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const SONIDOS_URL = {
     rosa: 'https://kaqytprpjqpptrjeerrt.supabase.co/storage/v1/object/public/sonidos/upa%20gracias%20por%20ese%20regalazo.mp3',
-    chicos: 'https://kaqytprpjqpptrjeerrt.supabase.co/storage/v1/object/public/sonidos/upa%20gracias%20por%20ese%20regalazo.mp3',
-    mano: 'https://kaqytprpjqpptrjeerrt.supabase.co/storage/v1/object/public/sonidos/upa%20gracias%20por%20ese%20regalazo.mp3',
-    pistola: 'https://kaqytprpjqpptrjeerrt.supabase.co/storage/v1/object/public/sonidos/upa%20gracias%20por%20ese%20regalazo.mp3',
-    galaxia: 'https://kaqytprpjqpptrjeerrt.supabase.co/storage/v1/object/public/sonidos/upa%20gracias%20por%20ese%20regalazo.mp3',
+    chicos: 'https://kaqytprpjqpptrjeerrt.supabase.co/storage/v1/object/public/sonidos/gracias%20por%20ese%20regalo.mp3',
+    mano: 'https://kaqytprpjqpptrjeerrt.supabase.co/storage/v1/object/public/sonidos/UPA%20genial%20loco.mp3',
+    pistola: 'https://kaqytprpjqpptrjeerrthttps://kaqytprpjqpptrjeerrt.supabase.co/storage/v1/object/public/sonidos/UPA%20genial%20loco.mp3https://kaqytprpjqpptrjeerrt.supabase.co/storage/v1/object/public/sonidos/upa%20gracias%20por%20ese%20regalazo.mp3',
     ballena: 'https://kaqytprpjqpptrjeerrt.supabase.co/storage/v1/object/public/sonidos/upa%20gracias%20por%20ese%20regalazo.mp3',
     comentario: 'https://cdn.jsdelivr.net/gh/joshwcomeau/words@master/sounds/pop.mp3'
   };
