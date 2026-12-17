@@ -335,6 +335,7 @@
   <section class="panel hidden" id="panel-historial"><div class="card"><h2>Historial</h2><p class="muted">Anteriores</p></div></section>
 
   <section class="panel hidden" id="panel-premium">
+    <section class="panel hidden" id="panel-premium">
     <div class="card" style="text-align:center;">
       <h2>👑 Pasate a PRO</h2>
       <p id="premium-precio-mensual" style="font-size:32px; font-weight:900; color:#A855F7; margin: 10px 0;">$5.99 USD</p>
@@ -344,13 +345,18 @@
 
       <!-- BOTONES FIJOS CON LOGO REAL -->
       <div style="display:flex; flex-direction:column; gap:12px; margin-top:18px;">
-        <div id="paypal-button-container" style="margin-top:18px;"></div>
-<p id="paypal-status" style="color:#94a3b8; font-size:13px; text-align:center;"></p>
+        <a href="TU-LINK-DE-PAYPAL" target="_blank" style="display:flex; align-items:center; justify-content:center; gap:10px; background:#003087; padding:15px; border-radius:12px; color:#fff; font-weight:800; text-decoration:none;">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/3/39/PayPal.svg" style="height:26px; background:#fff; padding:4px 8px; border-radius:6px;">
+          Pagar con PayPal
+        </a>
         <a href="TU-LINK-DE-MERCADO-PAGO" style="display:flex; align-items:center; justify-content:center; gap:10px; background:#009EE3; padding:15px; border-radius:12px; color:#fff; font-weight:800; text-decoration:none;">
           <img src="https://upload.wikimedia.org/wikipedia/commons/d/d4/Mercado_Pago_logo.png" style="height:26px; background:#fff; padding:4px 8px; border-radius:6px;">
           Pagar con Mercado Pago
         </a>
       </div>
+
+    </div>
+    </section>
 
     </div>
   </section>
@@ -595,7 +601,7 @@
       }
     });
     if (btnMP) btnMP.addEventListener("click", function() {
-      if (typeof PREMIUM_DATA !== "undefined" && PREMIUM_DATA.link_mp_mensual) {
+      if (typeof PREMIUM_DATA !== "defined" && PREMIUM_DATA.link_mp_mensual) {
         window.open(PREMIUM_DATA.link_mp_mensual, "_blank");
       }
     });
