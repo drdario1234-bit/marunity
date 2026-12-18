@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MarUnity LIVE Tex</title>
 <link rel="stylesheet" href="styles.css">
-<script src="https://www.paypal.com/sdk/js?client-id=AfBVBoFqS_twKmJb1n5zI0h_gKC4pZUWopAkP0jhDFAVXzzYGdS6g8RdiQ6w61ePZYTNXU3tpwCDbKVb&currency=USD&vault=true&intent=subscription"></script>
 </head>
 <body>
 
@@ -344,11 +343,11 @@
 
       <div style="display:flex; flex-direction:column; gap:12px; margin-top:18px;">
   <a href="TU-LINK-DE-PAYPAL" target="_blank" style="display:flex; align-items:center; justify-content:center; gap:10px; background:#003087; padding:15px; border-radius:12px; color:#fff; font-weight:800; text-decoration:none; font-size:16px;">
-    <img src="https://www.paypalobjects.com/webstatic/mktg/logo/pp_cc_mark_37x23.jpg" style="height:26px; background:#fff; padding:4px 8px; border-radius:6px;">
+    <span style="background:#fff; color:#003087; font-weight:900; font-size:14px; padding:4px 8px; border-radius:6px;">PayPal</span>
     Pagar con PayPal
   </a>
   <a href="TU-LINK-DE-MERCADO-PAGO" target="_blank" style="display:flex; align-items:center; justify-content:center; gap:10px; background:#009EE3; padding:15px; border-radius:12px; color:#fff; font-weight:800; text-decoration:none; font-size:16px;">
-    <img src="https://http2.mlstatic.com/frontend-assets/mp-web-navigation/ui-navigation/5.21.1/mercadopago/logo__large.png" style="height:26px; background:#fff; padding:4px 8px; border-radius:6px;">
+    <span style="background:#fff; color:#009EE3; font-weight:900; font-size:14px; padding:4px 8px; border-radius:6px;">MP</span>
     Pagar con Mercado Pago
   </a>
 </div>
@@ -596,7 +595,7 @@
       }
     });
     if (btnMP) btnMP.addEventListener("click", function() {
-      if (typeof PREMIUM_DATA !== "defined" && PREMIUM_DATA.link_mp_mensual) {
+      if (typeof PREMIUM_DATA !== "undefined" && PREMIUM_DATA.link_mp_mensual) {
         window.open(PREMIUM_DATA.link_mp_mensual, "_blank");
       }
     });
