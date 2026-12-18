@@ -174,6 +174,14 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function escapeHtml(text){ const div=document.createElement('div'); div.textContent=text||''; return div.innerHTML; }
+    // 🧹 LIMPIAR EMOJIS PARA QUE EL TTS NO LOS LEA
+  function limpiarParaVoz(texto) {
+    if (!texto) return "";
+    // Saca emojis, caritas, corazones, manos, pelo, etc.
+    let limpio = texto.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, "");
+    limpio = limpio.replace(/\s+/g, " ").trim();
+    return limpio;
+  }
   function toast(msg,isError=true){ if(!estadoConexion) return; detenerContadorRender(); estadoConexion.innerText = (isError && !ES_DEBUG) ? traducirError(msg) : (msg||''); estadoConexion.style.color=isError?'#ff7a7a':'#4ade80'; }
   function setOnboardingStatus(msg,isError=false){ if(!onboardingStatus) return; detenerContadorRender(); onboardingStatus.innerText = (isError && !ES_DEBUG) ? traducirError(msg) : (msg||''); onboardingStatus.style.color=isError?'#ff7a7a':'#a1a1b5'; }
   function setLiveBadge(conectado,texto){
@@ -704,12 +712,18 @@ document.addEventListener('DOMContentLoaded', () => {
     isSpeaking=false;
   }
 
-  function reproducirVoz(texto, audioUrl=null){
+ function reproducirVoz(texto, audioUrl=null){
     if(switchVoz&&!switchVoz.checked){ detenerTodaVoz(); return; }
     if(switchOverlay&&!switchOverlay.checked){ detenerTodaVoz(); return; }
+    // 🧹 ACÁ ESTÁ EL ARREGLO - limpia emojis antes de todo
+    texto = limpiarParaVoz(texto);
     if(!texto||!texto.trim()) return;
     if(/^\[.*?\]$/.test(texto.trim())) return;
     if(contieneBloqueada(texto)) { console.log('Bloqueada:', texto); return; }
+
+    // Si venía audio de Google con emojis, lo anulamos.
+    // Si no lo anulamos, te sigue diciendo "carita" aunque limpiemos el texto.
+    audioUrl = null;
 
     if(audioUrl){
       try {
