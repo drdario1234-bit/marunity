@@ -331,7 +331,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // 🛡️ GUARDAR EL VÍNCULO EN LA BASE DE DATOS DE SUPABASE CON TIMEOUT DE 12s
         try {
           const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 12000); // 12 segundos máx
+          const timeoutId = setTimeout(() => controller.abort(), 90000); // 12 segundos máx
 
           const respuesta = await fetch(`${SERVER_URL}/api/guardar-vinculo`, {
             method: 'POST',
@@ -1014,15 +1014,32 @@ async function runStartup() {
 
     let perfilVinculado = null;
 
-    try {
-      const resp = await fetch(`${SERVER_URL}/api/consultar-vinculo`, {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${session.access_token}`,
-          'Accept': 'application/json'
-        },
-        cache: 'no-store'
-      });
+        try {
+      // Helper: espera 90s y reintenta 4 veces hasta que Render despierte
+      async function fetchVinculoConReintentos() {
+        for (let intento = 1; intento <= 4; intento++) {
+          try {
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 90000);
+            const resp = await fetch(`${SERVER_URL}/api/consultar-vinculo`, {
+              method: 'GET',
+              headers: {
+                'Authorization': `Bearer ${session.access_token}`,
+                'Accept': 'application/json'
+              },
+              cache: 'no-store',
+              signal: controller.signal
+            });
+            clearTimeout(timeoutId);
+            return resp;
+          } catch (e) {
+            console.log('Intento ' + intento + ' falló, Render dormido, reintentando...');
+            await new Promise(r => setTimeout(r, 5000));
+            if (intento === 4) throw e;
+          }
+        }
+      }
+      const resp = await fetchVinculoConReintentos();
 
       const resultado = await resp.json().catch(() => null);
 
