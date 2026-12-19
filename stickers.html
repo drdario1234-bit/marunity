@@ -7,57 +7,98 @@
 <style>
   *{margin:0;padding:0;box-sizing:border-box;font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
   :root{
-    --bg:#0a0618;--card:#170f2e;--panel:#1c1238;--border:rgba(168,85,247,.25);
+    --bg:#090517;--card:#140c2b;--panel:#190f36;--border:rgba(167,139,250,.28);
     --pink:#ec4899;--violet:#7c3aed;--gold:#f59e0b;--ok:#22c55e;--danger:#ef4444;--muted:#c4b5fd;
   }
   body{
     background:var(--bg);color:#fff;min-height:100vh;padding:16px 14px 40px;
-    background-image:radial-gradient(circle at 90% 4%, rgba(124,58,237,.45) 0%, transparent 45%);
+    background-image:
+      radial-gradient(circle at 86% 6%, rgba(168,85,247,.52) 0%, rgba(124,58,237,.22) 26%, transparent 52%),
+      radial-gradient(circle at 50% 96%, rgba(109,40,217,.34) 0%, transparent 55%),
+      linear-gradient(180deg, #0b051c 0%, #080414 100%);
   }
   .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
   .icon-btn{width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;font-size:20px;cursor:pointer;display:grid;place-items:center}
   .top-actions{display:flex;gap:8px}
-  .pill-btn{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;border-radius:999px;padding:8px 12px;font-size:12.5px;font-weight:700;cursor:pointer}
+  .pill-btn{border:1px dashed rgba(216,180,254,.38);background:rgba(255,255,255,.07);color:#fff;border-radius:999px;padding:8px 12px;font-size:12.5px;font-weight:700;cursor:pointer}
   .pill-btn.grad{background:linear-gradient(90deg,var(--violet),var(--pink));border:0}
 
-  h1{font-size:30px;margin:12px 0 4px;font-weight:850;letter-spacing:-.8px}
+  .title-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0 4px}
+  h1{font-size:30px;margin:0;font-weight:850;letter-spacing:-.8px}
+  .badge-beta{
+    display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;
+    font-size:11.5px;font-weight:800;letter-spacing:.2px;color:#f5d0fe;
+    background:rgba(124,58,237,.22);border:1px solid rgba(236,72,153,.45);
+    box-shadow:0 0 14px rgba(236,72,153,.14)
+  }
+  .badge-beta::before{
+    content:"";width:7px;height:7px;border-radius:50%;
+    background:linear-gradient(90deg,var(--gold),var(--pink))
+  }
   .cta-sub{font-size:13px;color:var(--muted);margin-bottom:10px;line-height:1.35}
 
   .search{position:relative}
-  .search input{width:100%;padding:11px 36px;border-radius:999px;border:1px solid var(--border);background:#120a26;color:#fff;font-size:14px;outline:none}
+  .search input{width:100%;padding:11px 36px;border-radius:999px;border:1px dashed rgba(196,181,253,.35);background:rgba(18,10,38,.92);color:#fff;font-size:14px;outline:none}
   .search input:focus{border-color:var(--pink)}
   .search span{position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:14px;opacity:.75}
   .search button{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:24px;height:24px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:12px;cursor:pointer;display:none}
 
   .tabs{display:flex;gap:6px;margin-top:10px}
-  .tab{flex:1;padding:8px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#ddd6fe;font-size:12.5px;font-weight:700;cursor:pointer}
+  .tab{flex:1;padding:8px;border-radius:999px;border:1px dashed rgba(216,180,254,.28);background:rgba(255,255,255,.05);color:#ddd6fe;font-size:12.5px;font-weight:700;cursor:pointer}
   .tab.active{background:linear-gradient(90deg,var(--violet),var(--pink));border:0;color:#fff}
   .tab.sf.active{background:linear-gradient(90deg,#b45309,var(--gold));color:#160d00}
 
   .galeria{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
   .empty-state{
     grid-column:1 / -1;text-align:center;padding:34px 16px;border-radius:18px;
-    border:1px dashed rgba(168,85,247,.35);background:rgba(23,15,46,.55);color:var(--muted);font-size:14px;font-weight:700;
+    border:1.5px dashed rgba(196,181,253,.42);background:rgba(20,12,43,.72);color:var(--muted);font-size:14px;font-weight:700;
+    display:flex;flex-direction:column;align-items:center;gap:10px;
   }
-  .card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:10px;position:relative}
-  .card.sf{border-color:rgba(245,158,11,.45)}
+  .empty-ring{
+    width:68px;height:68px;border-radius:50%;
+    border:1.5px dashed rgba(196,181,253,.35);
+    display:grid;place-items:center;
+    box-shadow:inset 0 0 0 6px rgba(124,58,237,.12);
+  }
+
+  /* Sobrecito / sticker cuadrado con oreja doblada tipo WhatsApp en CSS */
+  .wa-sticker-icon{
+    position:relative;width:28px;height:28px;border-radius:7px;
+    border:2px solid #d8b4fe;background:rgba(124,58,237,.18);
+    overflow:hidden;flex-shrink:0;
+  }
+  .wa-sticker-icon::after{
+    content:"";position:absolute;right:-1px;bottom:-1px;width:10px;height:10px;
+    background:var(--bg);border-top:2px solid #d8b4fe;border-left:2px solid #d8b4fe;
+    border-top-left-radius:4px;
+  }
+  .wa-sticker-icon.sm{width:18px;height:18px;border-radius:5px;border-width:1.6px}
+  .wa-sticker-icon.sm::after{width:6px;height:6px;border-width:1.6px}
+
+  .card{
+    background:linear-gradient(180deg, rgba(28,16,61,.92) 0%, rgba(16,9,36,.95) 100%);
+    border:1.5px dashed rgba(196,181,253,.34);border-radius:18px;padding:10px;position:relative;
+    overflow:hidden;min-width:0;
+  }
+  .card.sf{border-color:rgba(245,158,11,.55)}
   .card.pulse{border-color:var(--ok);box-shadow:0 0 18px rgba(34,197,94,.35)}
-  .card img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:#100924;display:block}
-  .tag{position:absolute;top:16px;left:16px;padding:3px 7px;border-radius:999px;font-size:10px;font-weight:800;background:rgba(10,6,24,.75);color:#f3e8ff}
-  .card.sf .tag{background:rgba(245,158,11,.92);color:#160d00}
+  .card-media{width:100%;aspect-ratio:1;border-radius:12px;overflow:hidden;background:#100924;border:1px dashed rgba(196,181,253,.24)}
+  .card-media img{width:100%;height:100%;max-width:100%;object-fit:cover;display:block}
+  .tag{position:absolute;top:16px;left:16px;padding:3px 7px;border-radius:999px;font-size:10px;font-weight:800;background:rgba(10,6,24,.78);border:1px dashed rgba(216,180,254,.4);color:#f3e8ff}
+  .card.sf .tag{background:rgba(245,158,11,.92);color:#160d00;border-style:solid}
 
   .card-head{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:8px}
   .card-name{font-size:14.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;cursor:pointer}
-  .mini-btn{width:28px;height:28px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:#fff;font-size:13px;cursor:pointer;flex-shrink:0}
+  .mini-btn{width:28px;height:28px;border-radius:50%;border:1px dashed rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;font-size:13px;cursor:pointer;flex-shrink:0}
 
   .card-sub{font-size:11.5px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .card-sub.ok{color:#86efac}
   .card-sub.off{color:#fcd34d}
 
   .card-actions{display:flex;gap:6px;margin-top:8px}
-  .btn{flex:1;border-radius:999px;padding:8px 10px;border:0;font-size:12.5px;font-weight:700;cursor:pointer;color:#fff}
-  .btn-play{background:rgba(255,255,255,.1)}
-  .btn-play.on{background:var(--ok);color:#062312}
+  .btn{flex:1;border-radius:999px;padding:8px 10px;border:0;font-size:12.5px;font-weight:700;cursor:pointer;color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .btn-play{background:rgba(255,255,255,.1);border:1px dashed rgba(255,255,255,.22);flex:0 0 42px}
+  .btn-play.on{background:var(--ok);color:#062312;border-style:solid}
   .btn-set{background:linear-gradient(90deg,var(--violet),var(--pink))}
 
   .menu-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:18px;z-index:90}
@@ -74,8 +115,8 @@
   .trim-badge{display:none;margin-top:8px;padding:6px 10px;border-radius:12px;background:rgba(34,197,94,.14);border:1px solid rgba(34,197,94,.4);color:#86efac;font-size:12px;font-weight:800}
   .input{width:100%;margin-top:12px;padding:11px 13px;border-radius:12px;border:1px solid rgba(168,85,247,.4);background:#100924;color:#fff;font-size:14px;outline:none}
   .picks{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-  .pick{padding:14px 8px;border-radius:16px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);text-align:center;cursor:pointer;font-size:13.5px;font-weight:700}
-  .pick.sel{border-color:var(--pink);background:rgba(236,72,153,.18)}
+  .pick{padding:14px 8px;border-radius:16px;border:1px dashed rgba(255,255,255,.22);background:rgba(255,255,255,.05);text-align:center;cursor:pointer;font-size:13.5px;font-weight:700}
+  .pick.sel{border-style:solid;border-color:var(--pink);background:rgba(236,72,153,.18)}
 
   #zonaRecorte{display:none;margin-top:14px}
   .regla-meta{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);font-weight:700}
@@ -122,7 +163,10 @@
   </div>
 </div>
 
-<h1>Stickers</h1>
+<div class="title-row">
+  <h1>Stickers</h1>
+  <span class="badge-beta">Próximamente</span>
+</div>
 <p class="cta-sub">Anima a tus espectadores poniéndole sonido a sus stickers</p>
 
 <div class="search">
@@ -145,7 +189,7 @@
       <span id="menuNombre">Sticker</span>
       <button class="icon-btn" style="width:30px;height:30px;font-size:15px" type="button" onclick="cerrarMenu()">✕</button>
     </div>
-    <button class="menu-item" type="button" id="mAudio">🎵 Poner / cambiar sonido</button>
+    <button class="menu-item" type="button" id="mAudio">🎵 Elegir sonido</button>
     <button class="menu-item" type="button" id="mRename">✏️ Renombrar</button>
     <button class="menu-item" type="button" id="mToggle" style="display:none">⏸ Pausar en LIVE</button>
     <button class="menu-item danger" type="button" id="mDelAudio" style="display:none">🗑️ Borrar sonido</button>
@@ -235,14 +279,14 @@
 
 <script>
 const CONFIG = {
-  MAX_SEC: 8, // Ajustado a 8s máximo para LIVE
+  MAX_SEC: 8,
   STORAGE_KEY: 'marunity_stickers_v4',
   DB_NAME: 'MarUnityStickersDB',
   STORE_NAME: 'audios',
   CHANNEL: 'marunity_stickers_canal'
 };
 const MAX = CONFIG.MAX_SEC;
-const IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240"><rect width="240" height="240" rx="24" fill="#1d113a"/><text x="120" y="142" font-size="72" text-anchor="middle">🎁</text></svg>');
+const IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240"><rect width="240" height="240" rx="24" fill="#180e34"/><rect x="64" y="64" width="112" height="112" rx="18" fill="none" stroke="#c4b5fd" stroke-width="6" stroke-dasharray="10 8"/><polygon points="144,176 176,144 176,176" fill="#090517"/></svg>');
 const DEMO = ['Rosa','Corona','Aplauso','Fuego','Estrella','Beso'];
 
 function baseSlots(){
@@ -263,6 +307,7 @@ const bc = ('BroadcastChannel' in window) ? new BroadcastChannel(CONFIG.CHANNEL)
 const esc = s => { const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; };
 const slug = s => String(s || 'sticker').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'sticker';
 const nameOf = (c, i) => (c.customName && c.customName.trim()) || (c.nombre && c.nombre.trim()) || `Sticker ${i + 1}`;
+const safeImg = u => (typeof u === 'string' && /^(https?:\/\/|data:image\/|blob:|\.?\/)/i.test(u.trim())) ? u.trim() : IMG;
 
 function openDB(){
   return new Promise((res, rej) => {
@@ -355,7 +400,7 @@ function render(){
   });
 
   if (!list.length){
-    g.innerHTML = `<div class="empty-state">Aún no han mandado stickers</div>`;
+    g.innerHTML = `<div class="empty-state"><div class="empty-ring"><div class="wa-sticker-icon"></div></div><div>Aún no han mandado stickers</div></div>`;
     return;
   }
 
@@ -365,18 +410,19 @@ function render(){
     const on = c.activo !== false;
     const marca = c.trimmed ? '➔ ✂️ ' : '🎵 ';
     const sub = !has ? 'Sin sonido' : (on ? `${marca}${esc(c.soundTitle || `${(c.fin??MAX).toFixed(1)}s`)}` : '⏸ Pausado en LIVE');
+    const src = safeImg(c.img);
     return `
       <div class="card ${sf?'sf':''}" id="c-${i}">
-        <img src="${esc(c.img||IMG)}" alt="" onerror="this.src='${IMG}'">
+        <div class="card-media"><img src="${esc(src)}" alt="" onerror="this.onerror=null;this.src='${IMG}'"></div>
         <span class="tag">${sf?'👑 SF':'GEN'}</span>
         <div class="card-head">
-          <div class="card-name" onclick="openRename(${i})">${esc(nameOf(c,i))}</div>
+          <div class="card-name" onclick="openRename(${i})"><span class="wa-sticker-icon sm" style="vertical-align:-3px;margin-right:5px;display:inline-block"></span>${esc(nameOf(c,i))}</div>
           <button class="mini-btn" type="button" onclick="openMenu(${i})" aria-label="Opciones">⋯</button>
         </div>
         <div class="card-sub ${has?(on?'ok':'off'):''}">${sub}</div>
         <div class="card-actions">
           ${has ? `<button class="btn btn-play ${playingCard===i?'on':''}" type="button" onclick="playCard(${i})">${playingCard===i?'■':'▶'}</button>` : ''}
-          <button class="btn btn-set" type="button" onclick="openPanel(${i})">${has?'Audio':'+ Audio'}</button>
+          <button class="btn btn-set" type="button" onclick="openPanel(${i})">🎵 ${has?'Audio':'Elegir sonido'}</button>
         </div>
       </div>`;
   }).join('');
@@ -395,12 +441,15 @@ function simular(cat){
 async function disparar(p={}){
   const id = slug(p.stickerId || p.id || Date.now());
   const sf = Boolean(p.isSuperfan || p.categoria === 'superfan');
+  const nextImg = safeImg(p.img || p.image || p.stickerUrl);
   let i = items.findIndex(x=>x.id===id);
   if (i === -1){
-    items.push({id,nombre:p.nombre||`#${id.slice(-4)}`,customName:'',categoria:sf?'superfan':'general',img:p.img||IMG,soundTitle:'',audioKey:null,inicio:0,fin:MAX,activo:true,fijo:false});
+    items.push({id,nombre:p.nombre||`#${id.slice(-4)}`,customName:'',categoria:sf?'superfan':'general',img:nextImg,soundTitle:'',audioKey:null,inicio:0,fin:MAX,activo:true,fijo:false});
     i = items.length - 1;
-    save(); render();
+  } else if (nextImg !== IMG) {
+    items[i].img = nextImg;
   }
+  save(); render();
   const el = document.getElementById(`c-${i}`);
   if (el){ el.classList.add('pulse'); setTimeout(()=>el.classList.remove('pulse'),900); }
   const c = items[i];
@@ -643,7 +692,7 @@ function borrarGrab(silent=false){ clearInterval(recTimer); recState='idle'; rec
 function volver(){ if(window.parent!==window){window.parent.postMessage({type:'MARUNITY_STICKERS_CLOSE'},'*');return;} history.length>1?history.back():scrollTo(0,0); }
 let tt=null; function toast(m){ const t=document.getElementById('toast'); t.textContent=m; t.style.display='block'; clearTimeout(tt); tt=setTimeout(()=>t.style.display='none',1800); }
 window.addEventListener('message',e=>{ if(e.data?.type==='MARUNITY_STICKER_EVENT')disparar(e.data.payload||e.data); });
-if(bc)bc.onmessage=e=>{ if(e.data?.type==='MARUNITY_STICKERS_EVENT')disparar(e.data.payload||e.data); };
+if(bc)bc.onmessage=e=>{ if(e.data?.type==='MARUNITY_STICKER_EVENT')disparar(e.data.payload||e.data); };
 window.MarUnityStickers={disparar};
 load();
 </script>
