@@ -147,7 +147,7 @@
   <h1>Stickers</h1>
   <span class="badge-beta">Próximamente</span>
 </div>
-<p class="cta-sub">Anima a tus espectadores poniéndole sonido a sus stickers</p>
+<p class="cta-sub">Anima a tus espectadores poniéndole sonido a sus stickers · máx. 10 por categoría</p>
 
 <div class="search">
   <span>🔍</span>
@@ -260,12 +260,14 @@
 <script>
 const CONFIG = {
   MAX_SEC: 8,
+  MAX_PER_CAT: 10,
   STORAGE_KEY: 'marunity_stickers_v4',
   DB_NAME: 'MarUnityStickersDB',
   STORE_NAME: 'audios',
   CHANNEL: 'marunity_stickers_canal'
 };
 const MAX = CONFIG.MAX_SEC;
+const MAX_PER_CAT = CONFIG.MAX_PER_CAT;
 const IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240"><rect width="240" height="240" rx="24" fill="#180e34"/><rect x="64" y="64" width="112" height="112" rx="18" fill="none" stroke="#c4b5fd" stroke-width="6" stroke-dasharray="10 8"/><polygon points="144,176 176,144 176,176" fill="#090517"/></svg>');
 const DEMO = ['Rosa','Corona','Aplauso','Fuego','Estrella','Beso'];
 
@@ -301,6 +303,31 @@ async function putAudio(k, b){ try{ const db = await openDB(); await new Promise
 async function getAudio(k){ try{ const db = await openDB(); return await new Promise((r,j)=>{ const tx=db.transaction(CONFIG.STORE_NAME,'readonly'); const req=tx.objectStore(CONFIG.STORE_NAME).get(k); req.onsuccess=()=>r(req.result||null); req.onerror=()=>j(req.error); }); }catch{ return null; } }
 async function delAudio(k){ try{ const db = await openDB(); await new Promise((r,j)=>{ const tx=db.transaction(CONFIG.STORE_NAME,'readwrite'); tx.objectStore(CONFIG.STORE_NAME).delete(k); tx.oncomplete=r; tx.onerror=()=>j(tx.error); }); }catch{} }
 
+async function enforceCatLimit(cat, silent = true){
+  const removed = [];
+  for (const c of ['general', 'superfan']){
+    if (cat && c !== cat) continue;
+    const indices = [];
+    items.forEach((item, idx) => { if ((item.categoria || 'general') === c) indices.push(idx); });
+    while (indices.length > MAX_PER_CAT){
+      const removePos = indices.findIndex(idx => !items[idx]?.fijo);
+      const targetPos = removePos !== -1 ? removePos : 0;
+      const targetIdx = indices.splice(targetPos, 1)[0];
+      const [gone] = items.splice(targetIdx, 1);
+      if (gone) removed.push(gone);
+      for (let k = 0; k < indices.length; k++) if (indices[k] > targetIdx) indices[k]--;
+    }
+  }
+  for (const gone of removed){
+    if (gone?.audioKey){
+      const u = urls.get(gone.audioKey);
+      if (u){ URL.revokeObjectURL(u); urls.delete(gone.audioKey); }
+      await delAudio(gone.audioKey);
+    }
+  }
+  if (!silent && removed.length) toast(`Máximo ${MAX_PER_CAT} por categoría`);
+}
+
 function save(){
   try{
     localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(items));
@@ -321,6 +348,8 @@ async function load(){
   }catch{}
   const base = baseSlots();
   base.forEach(b=>{ if(!items.some(x=>x.id===b.id)) items.unshift(b); });
+  await enforceCatLimit(null, true);
+  save();
   render();
 }
 
@@ -430,12 +459,14 @@ function simular(cat){
 
 async function disparar(p={}){
   const id = slug(p.stickerId || p.id || Date.now());
-  const sf = Boolean(p.isSuperfan || p.categoria === 'superfan');
+  const cat = (p.isSuperfan || p.categoria === 'superfan') ? 'superfan' : 'general';
   const nextImg = safeImg(p.img || p.image || p.stickerUrl);
   let i = items.findIndex(x=>x.id===id);
   if (i === -1){
-    items.push({id,nombre:p.nombre||`#${id.slice(-4)}`,customName:'',categoria:sf?'superfan':'general',img:nextImg,soundTitle:'',audioKey:null,inicio:0,fin:MAX,activo:true,fijo:false});
-    i = items.length - 1;
+    items.push({id,nombre:p.nombre||`#${id.slice(-4)}`,customName:'',categoria:cat,img:nextImg,soundTitle:'',audioKey:null,inicio:0,fin:MAX,activo:true,fijo:false});
+    await enforceCatLimit(cat, false);
+    i = items.findIndex(x=>x.id===id);
+    if (i === -1) i = items.length - 1;
   } else if (nextImg !== IMG) {
     items[i].img = nextImg;
   }
@@ -443,7 +474,7 @@ async function disparar(p={}){
   const el = document.getElementById(`c-${i}`);
   if (el){ el.classList.add('pulse'); setTimeout(()=>el.classList.remove('pulse'),900); }
   const c = items[i];
-  if (c.audioKey && c.activo !== false) playAudio(c.audioKey, c.trimmed ? 0 : (c.inicio??0), c.trimmed ? 999 : (c.fin??MAX), i);
+  if (c && c.audioKey && c.activo !== false) playAudio(c.audioKey, c.trimmed ? 0 : (c.inicio??0), c.trimmed ? 999 : (c.fin??MAX), i);
 }
 
 function openMenu(i){
