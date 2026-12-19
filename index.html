@@ -653,6 +653,13 @@
     var NUEVO_KEY = 'marunity_sticker_badge_seen_v1';
     var bc = ('BroadcastChannel' in window) ? new BroadcastChannel('marunity_stickers_canal') : null;
 
+    function sincronizarHeaderStickers(panelId) {
+      var btnHeader = document.getElementById('btn-header-stickers');
+      if (!btnHeader) return;
+      // Solo visible en Inicio; oculto en Ajustes/Configuración y demás paneles
+      btnHeader.style.display = (panelId === 'inicio') ? 'inline-flex' : 'none';
+    }
+
     function mostrarPanel(panelId, pushHistory) {
       if (!panelId) return;
       var target = document.getElementById('panel-' + panelId);
@@ -685,6 +692,8 @@
       };
       if (titulo && labels[panelId]) titulo.textContent = labels[panelId][0];
       if (subtitulo && labels[panelId]) subtitulo.textContent = labels[panelId][1];
+
+      sincronizarHeaderStickers(panelId);
 
       var sidebar = document.getElementById('sidebar');
       var fondo = document.getElementById('sidebar-fondo');
@@ -722,6 +731,14 @@
     }
 
     document.addEventListener('DOMContentLoaded', function() {
+      var panelInicial = 'inicio';
+      document.querySelectorAll('main .panel').forEach(function(p) {
+        if (!p.classList.contains('hidden') && p.id && p.id.indexOf('panel-') === 0) {
+          panelInicial = p.id.replace('panel-', '');
+        }
+      });
+      sincronizarHeaderStickers(panelInicial);
+
       try {
         if (localStorage.getItem(NUEVO_KEY) === '1') {
           var badge = document.getElementById('badge-nuevo-sticker');
@@ -736,6 +753,8 @@
             if (!p) return;
             if (p === 'stickers' || p === 'sonidos') {
               e.preventDefault();
+              mostrarPanel(p, true);
+            } else if (el.closest('#sidebar-nav')) {
               mostrarPanel(p, true);
             }
           });
