@@ -302,8 +302,7 @@ const CONFIG = {
   STORAGE_KEY: `marunity_stickers_v4_${OWNER_KEY}`,
   DB_NAME: 'MarUnityStickersDB',
   STORE_NAME: 'audios',
-  CHANNEL: `marunity_stickers_canal_${OWNER_KEY}`,
-  DEFAULT_CHANNEL: 'marunity_stickers_canal_default'
+  CHANNEL: `marunity_stickers_canal_${OWNER_KEY}`
 };
 const MAX = CONFIG.MAX_SEC;
 const MAX_PER_CAT = CONFIG.MAX_PER_CAT;
@@ -325,9 +324,6 @@ const seenEvents = new Set();
 
 const audio = document.getElementById('audio');
 const bc = ('BroadcastChannel' in window) ? new BroadcastChannel(CONFIG.CHANNEL) : null;
-const bcDefault = ('BroadcastChannel' in window && CONFIG.CHANNEL !== CONFIG.DEFAULT_CHANNEL)
-  ? new BroadcastChannel(CONFIG.DEFAULT_CHANNEL)
-  : null;
 
 const esc = s => { const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; };
 const slug = s => String(s || 'sticker').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'sticker';
@@ -800,17 +796,20 @@ function volver(){ if(window.parent!==window){window.parent.postMessage({type:'M
 let tt=null; function toast(m){ const t=document.getElementById('toast'); t.textContent=m; t.style.display='block'; clearTimeout(tt); tt=setTimeout(()=>t.style.display='none',1800); }
 
 function setStreamer(s){ activeStreamer = s ? String(s).toLowerCase().replace(/^@/, '') : ''; }
-function handleChannelMessage(e){
+window.addEventListener('message', e=>{
   const d = e.data;
   if (!d || typeof d !== 'object') return;
   if (d.type === 'MARUNITY_STICKER_EVENT') disparar(d.payload || d);
   if (d.type === 'MARUNITY_SET_STREAMER') setStreamer(d.streamer);
-}
-window.addEventListener('message', handleChannelMessage);
-if(bc) bc.onmessage = handleChannelMessage;
-if(bcDefault) bcDefault.onmessage = handleChannelMessage;
+});
+if(bc) bc.onmessage = e=>{
+  const d = e.data;
+  if (!d || typeof d !== 'object') return;
+  if (d.type === 'MARUNITY_STICKER_EVENT') disparar(d.payload || d);
+  if (d.type === 'MARUNITY_SET_STREAMER') setStreamer(d.streamer);
+};
 window.MarUnityStickers = { disparar, setStreamer };
 load();
 </script>
 </body>
-</html>
+</html> 
