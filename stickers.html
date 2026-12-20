@@ -84,8 +84,12 @@
   .card:hover{border-color:var(--border-accent)}
   .card.sf{border-color:rgba(245,158,11,.35)}
   .card.pulse{border-color:var(--ok);box-shadow:0 0 0 2px rgba(34,197,94,.22)}
-  .card-media{width:100%;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--bg-sidebar);border:1px solid var(--border)}
-  .card-media img{width:100%;height:100%;max-width:100%;object-fit:cover;display:block}
+  .card-media{
+    width:100%;aspect-ratio:1;border-radius:12px;overflow:hidden;
+    background:var(--bg-sidebar);border:1px solid var(--border);
+    display:grid;place-items:center;padding:8px;
+  }
+  .card-media img{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;display:block}
   .tag{position:absolute;top:16px;left:16px;padding:3px 8px;border-radius:999px;font-size:10px;font-weight:800;background:rgba(10,12,16,.84);border:1px solid var(--border);color:var(--text);backdrop-filter:blur(6px)}
   .card.sf .tag{background:var(--gold-grad);color:#0a0c10;border-color:transparent}
 
@@ -287,13 +291,18 @@
 <audio id="audio" preload="none"></audio>
 
 <script>
+const params = new URLSearchParams(location.search);
+const OWNER_KEY = String(params.get('owner') || params.get('user') || params.get('streamer') || 'default')
+  .toLowerCase().replace(/[^a-z0-9._@-]+/g, '_') || 'default';
+let activeStreamer = params.get('streamer') ? String(params.get('streamer')).toLowerCase().replace(/^@/, '') : '';
+
 const CONFIG = {
   MAX_SEC: 8,
-  MAX_PER_CAT: 10,
-  STORAGE_KEY: 'marunity_stickers_v4',
+  MAX_PER_CAT: 200,
+  STORAGE_KEY: `marunity_stickers_v4_${OWNER_KEY}`,
   DB_NAME: 'MarUnityStickersDB',
   STORE_NAME: 'audios',
-  CHANNEL: 'marunity_stickers_canal'
+  CHANNEL: `marunity_stickers_canal_${OWNER_KEY}`
 };
 const MAX = CONFIG.MAX_SEC;
 const MAX_PER_CAT = CONFIG.MAX_PER_CAT;
@@ -311,12 +320,14 @@ let items = [], tab = 'todos', q = '', menuIdx = -1, editIdx = -1, renameIdx = -
 let urls = new Map(), draftBlob = null, draftUrl = null, playingCard = -1, playingPanel = false;
 let playTimer = null, dur = MAX, ini = 0, fin = MAX, trimMarcado = false;
 let recorder = null, stream = null, chunks = [], recState = 'idle', recSec = 0, recTimer = null;
+const seenEvents = new Set();
 
 const audio = document.getElementById('audio');
 const bc = ('BroadcastChannel' in window) ? new BroadcastChannel(CONFIG.CHANNEL) : null;
 
 const esc = s => { const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; };
 const slug = s => String(s || 'sticker').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'sticker';
+const audioKeyFor = id => `audio_${OWNER_KEY}_${id}`;
 const nameOf = (c, i) => (c.customName && c.customName.trim()) || (c.nombre && c.nombre.trim()) || `Sticker ${i + 1}`;
 const safeImg = u => (typeof u === 'string' && /^(https?:\/\/|data:image\/|blob:|\.?\/)/i.test(u.trim())) ? u.trim() : IMG;
 
@@ -362,7 +373,7 @@ function save(){
     localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(items));
     const map = {};
     items.forEach((c,i)=>{ if(c.audioKey && c.activo!==false) map[c.id]={nombre:nameOf(c,i),inicio:c.inicio??0,fin:c.fin??MAX,audioKey:c.audioKey,categoria:c.categoria||'general'}; });
-    const msg = {type:'MARUNITY_STICKERS_MAP',mapa,updatedAt:Date.now()};
+    const msg = {type:'MARUNITY_STICKERS_MAP',owner:OWNER_KEY,mapa,updatedAt:Date.now()};
     window.parent?.postMessage(msg,'*'); bc?.postMessage(msg);
   }catch{}
 }
@@ -483,27 +494,65 @@ function limpiarBusqueda(){ bus.value=''; q=''; clr.style.display='none'; render
 
 function simular(cat){
   const n = DEMO[items.length % DEMO.length];
-  disparar({stickerId:`${cat}_${slug(n)}_${Date.now().toString(36)}`,nombre:n,img:IMG,categoria:cat});
+  disparar({stickerId:`demo_${cat}_${slug(n)}`,nombre:n,img:IMG,categoria:cat,isSuperfan:cat==='superfan'});
 }
 
 async function disparar(p={}){
-  const id = slug(p.stickerId || p.id || Date.now());
+  const evStreamer = p.streamer ? String(p.streamer).toLowerCase().replace(/^@/, '') : '';
+  if (activeStreamer && evStreamer && activeStreamer !== evStreamer) return;
+
+  if (p.eventId){
+    if (seenEvents.has(p.eventId)) return;
+    seenEvents.add(p.eventId);
+    if (seenEvents.size > 300){
+      const first = seenEvents.values().next().value;
+      seenEvents.delete(first);
+    }
+  }
+
+  const rawId = p.stickerId ?? p.emoteId ?? p.id;
+  if (!rawId) return;
+  const id = slug(rawId);
   const cat = (p.isSuperfan || p.categoria === 'superfan') ? 'superfan' : 'general';
   const nextImg = safeImg(p.img || p.image || p.stickerUrl);
-  let i = items.findIndex(x=>x.id===id);
-  if (i === -1){
-    items.push({id,nombre:p.nombre||`#${id.slice(-4)}`,customName:'',categoria:cat,img:nextImg,soundTitle:'',audioKey:null,inicio:0,fin:MAX,activo:true,fijo:false});
+
+  let i = items.findIndex(x => x.id === id);
+  const esNuevo = i === -1;
+
+  if (esNuevo){
+    items.push({
+      id,
+      nombre: p.nombre || `Sticker ${rawId}`,
+      customName: '',
+      categoria: cat,
+      img: nextImg,
+      soundTitle: '',
+      audioKey: null,
+      inicio: 0,
+      fin: MAX,
+      activo: true,
+      fijo: false
+    });
     await enforceCatLimit(cat, false);
-    i = items.findIndex(x=>x.id===id);
+    i = items.findIndex(x => x.id === id);
     if (i === -1) i = items.length - 1;
-  } else if (nextImg !== IMG) {
-    items[i].img = nextImg;
+    save();
+    render();
+  } else {
+    if (nextImg !== IMG && (!items[i].img || items[i].img === IMG)) {
+      items[i].img = nextImg;
+      save();
+      render();
+    }
   }
-  save(); render();
+
   const el = document.getElementById(`c-${i}`);
   if (el){ el.classList.add('pulse'); setTimeout(()=>el.classList.remove('pulse'),900); }
+
   const c = items[i];
-  if (c && c.audioKey && c.activo !== false) playAudio(c.audioKey, c.trimmed ? 0 : (c.inicio??0), c.trimmed ? 999 : (c.fin??MAX), i);
+  if (c && c.audioKey && c.activo !== false) {
+    playAudio(c.audioKey, c.trimmed ? 0 : (c.inicio??0), c.trimmed ? 999 : (c.fin??MAX), i);
+  }
 }
 
 function openMenu(i){
@@ -622,7 +671,7 @@ async function guardarSonido(){
     const cut=await recortarAudioBlob(draftBlob,ini,fin);
     btn.disabled=false; btn.textContent='OK';
 
-    const k=`audio_${c.id}`;
+    const k=audioKeyFor(c.id);
     await putAudio(k,cut.blob);
     const prev=urls.get(k); if(prev) URL.revokeObjectURL(prev);
     urls.set(k,URL.createObjectURL(cut.blob));
@@ -745,9 +794,21 @@ function borrarGrab(silent=false){ clearInterval(recTimer); recState='idle'; rec
 
 function volver(){ if(window.parent!==window){window.parent.postMessage({type:'MARUNITY_STICKERS_CLOSE'},'*');return;} history.length>1?history.back():scrollTo(0,0); }
 let tt=null; function toast(m){ const t=document.getElementById('toast'); t.textContent=m; t.style.display='block'; clearTimeout(tt); tt=setTimeout(()=>t.style.display='none',1800); }
-window.addEventListener('message',e=>{ if(e.data?.type==='MARUNITY_STICKER_EVENT')disparar(e.data.payload||e.data); });
-if(bc)bc.onmessage=e=>{ if(e.data?.type==='MARUNITY_STICKER_EVENT')disparar(e.data.payload||e.data); };
-window.MarUnityStickers={disparar};
+
+function setStreamer(s){ activeStreamer = s ? String(s).toLowerCase().replace(/^@/, '') : ''; }
+window.addEventListener('message', e=>{
+  const d = e.data;
+  if (!d || typeof d !== 'object') return;
+  if (d.type === 'MARUNITY_STICKER_EVENT') disparar(d.payload || d);
+  if (d.type === 'MARUNITY_SET_STREAMER') setStreamer(d.streamer);
+});
+if(bc) bc.onmessage = e=>{
+  const d = e.data;
+  if (!d || typeof d !== 'object') return;
+  if (d.type === 'MARUNITY_STICKER_EVENT') disparar(d.payload || d);
+  if (d.type === 'MARUNITY_SET_STREAMER') setStreamer(d.streamer);
+};
+window.MarUnityStickers = { disparar, setStreamer };
 load();
 </script>
 </body>
