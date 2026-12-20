@@ -10,6 +10,10 @@ document.addEventListener('DOMContentLoaded', () => {
   let elevenLabsQueue = []; let isPlayingElevenLabs = false; let currentElevenLabsAudio = null;
   let sonidoEpicoQueue = []; let isPlayingEpico = false;
 
+  // FIX STICKERS: memoria para no reenviar el mismo sticker 2 veces seguidas
+  // TikTok a veces dispara chat + emote con el mismo sticker en <1 segundo
+  const stickersVistosReciente = new Map();
+
   const sidebar = document.getElementById('sidebar');
   const sidebarFondo = document.getElementById('sidebar-fondo');
   const btnMenu = document.getElementById('btn-menu');
@@ -34,7 +38,6 @@ document.addEventListener('DOMContentLoaded', () => {
   function traducirError(msg) {
   const original = String(msg || '');
   const m = original.toLowerCase();
-  // Si ya es un mensaje lindo, no lo toques
   if (m.startsWith('conectado') || m.startsWith('en vivo') || m.startsWith('live') || m.startsWith('ingresá') || m.startsWith('esperá') || m.startsWith('ya tenés') || m.startsWith('sin internet') || m.startsWith('no se encontró')) return original;
   if (m.includes('duplicate key') || m.includes('unique constraint') || m.includes('ya existe') || m.includes('ya_vinculado')) return 'Ya tenés una cuenta vinculada. Si querés cambiarla, pedí el cambio desde Soporte.';
   if (m.includes('row-level') || m.includes('rls') || m.includes('policy')) return 'No se pudo guardar tu vínculo. Intentá de nuevo en unos segundos.';
@@ -97,7 +100,6 @@ document.addEventListener('DOMContentLoaded', () => {
   let totalRegalosAcumulados = 0;
   let renderTimerInterval = null;
 
-  // 🧹 FUNCIÓN GLOBAL DE LIMPIEZA DE SESIÓN PROFUNDA
   window.cerrarSesionCompleta = async function() {
     try {
       const clientAuth = window.supabaseAuth;
@@ -153,7 +155,8 @@ document.addEventListener('DOMContentLoaded', () => {
     rosa: 'https://kaqytprpjqpptrjeerrt.supabase.co/storage/v1/object/public/sonidos/upa%20gracias%20por%20ese%20regalazo.mp3',
     chicos: 'https://kaqytprpjqpptrjeerrt.supabase.co/storage/v1/object/public/sonidos/gracias%20por%20ese%20regalo.mp3',
     mano: 'https://kaqytprpjqpptrjeerrt.supabase.co/storage/v1/object/public/sonidos/UPA%20genial%20loco.mp3',
-    pistola: 'https://kaqytprpjqpptrjeerrthttps://kaqytprpjqpptrjeerrt.supabase.co/storage/v1/object/public/sonidos/UPA%20genial%20loco.mp3https://kaqytprpjqpptrjeerrt.supabase.co/storage/v1/object/public/sonidos/upa%20gracias%20por%20ese%20regalazo.mp3',
+    // FIX: antes tenías 3 URLs pegadas en una sola, por eso nunca sonaba
+    pistola: 'https://kaqytprpjqpptrjeerrt.supabase.co/storage/v1/object/public/sonidos/UPA%20genial%20loco.mp3',
     ballena: 'https://kaqytprpjqpptrjeerrt.supabase.co/storage/v1/object/public/sonidos/upa%20gracias%20por%20ese%20regalazo.mp3',
     comentario: 'https://cdn.jsdelivr.net/gh/joshwcomeau/words@master/sounds/pop.mp3'
   };
@@ -174,10 +177,8 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function escapeHtml(text){ const div=document.createElement('div'); div.textContent=text||''; return div.innerHTML; }
-    // 🧹 LIMPIAR EMOJIS PARA QUE EL TTS NO LOS LEA
   function limpiarParaVoz(texto) {
     if (!texto) return "";
-    // Saca emojis, caritas, corazones, manos, pelo, etc.
     let limpio = texto.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, "");
     limpio = limpio.replace(/\s+/g, " ").trim();
     return limpio;
@@ -208,11 +209,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!navigator.onLine) {
       throw new Error('Sin conexión a internet. Revisá tu WiFi o datos.');
     }
-
     const ahora=Date.now(); const diferencia=ahora-ultimoIntentoPerfil;
     if(ultimoIntentoPerfil && diferencia<COOLDOWN_PERFIL_FRONTEND){ const segundos=Math.ceil((COOLDOWN_PERFIL_FRONTEND-diferencia)/1000); throw new Error(`Esperá ${segundos}s antes de volver a verificar.`); }
     ultimoIntentoPerfil=ahora;
-    
     try {
       const url=`${SERVER_URL}/api/verificar-perfil?username=${encodeURIComponent(usuario)}`;
       const respuesta=await fetch(url,{method:'GET',headers:{'Accept':'application/json'},cache:'no-store'});
@@ -301,46 +300,33 @@ document.addEventListener('DOMContentLoaded', () => {
     if (btnConfirmarTikTok) {
     btnConfirmarTikTok.addEventListener('click', async () => {
       if (conexionEnCurso || !perfilPendiente) return;
-
       const usuario = normalizarUsuarioTikTok(perfilPendiente.username);
-
       if (!usuario) {
         mostrarErrorConfirmacion('No se pudo obtener el usuario.');
         return;
       }
-
       conexionEnCurso = true;
       btnConfirmarTikTok.disabled = true;
       btnConfirmarTikTok.textContent = 'Guardando vínculo...';
-
       try {
         const clientAuth = window.supabaseAuth;
-
         if (!clientAuth) {
           throw new Error('No se pudo inicializar la autenticación.');
         }
-
         const sessionRes = await clientAuth.auth.getSession();
-
         if (sessionRes.error) {
           throw sessionRes.error;
         }
-
         const session = sessionRes?.data?.session;
-
         if (!session?.access_token) {
           sessionStorage.setItem('marunity_tiktok_pendiente', usuario);
           window.location.href = 'login.html';
           return;
         }
-
         const token = session.access_token;
-
-        // 🛡️ GUARDAR EL VÍNCULO EN LA BASE DE DATOS DE SUPABASE CON TIMEOUT DE 12s
         try {
           const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 90000); // 12 segundos máx
-
+          const timeoutId = setTimeout(() => controller.abort(), 90000);
           const respuesta = await fetch(`${SERVER_URL}/api/guardar-vinculo`, {
             method: 'POST',
             headers: {
@@ -355,10 +341,8 @@ document.addEventListener('DOMContentLoaded', () => {
             signal: controller.signal
           });
           clearTimeout(timeoutId);
-
           let resJson;
           try { resJson = await respuesta.json(); } catch(e) { resJson = {}; }
-
           if (!respuesta.ok) {
             throw new Error(resJson.error || `Error del servidor (${respuesta.status})`);
           }
@@ -368,13 +352,10 @@ document.addEventListener('DOMContentLoaded', () => {
           }
           throw err;
         }
-
         cerrarModalPerfil();
         ocultarOnboarding();
-
         await conectarTikTok(usuario, true);
         sessionStorage.removeItem('marunity_tiktok_pendiente');
-
       } catch (error) {
         console.error('Error al confirmar TikTok:', error);
         mostrarErrorConfirmacion(error?.message || 'No se pudo continuar.');
@@ -395,7 +376,6 @@ document.addEventListener('DOMContentLoaded', () => {
   async function conectarTikTok(usuario, vieneDeConfirmacion=false){
     usuario=normalizarUsuarioTikTok(usuario);
     if(!usuario) throw new Error('Usuario TikTok inválido.');
-
     if (!vieneDeConfirmacion) {
       const dias = verificarBloqueo30Dias();
       const userBloqueado = localStorage.getItem('texyiu_bloqueo_user');
@@ -418,18 +398,14 @@ document.addEventListener('DOMContentLoaded', () => {
     setLiveBadge(false,'Conectando...');
     try{
       const clientAuth = window.supabaseAuth;
-
       if (!clientAuth) {
         throw new Error('No se pudo inicializar la autenticación de Google.');
       }
-
       const sessionRes = await clientAuth.auth.getSession();
       const token = sessionRes?.data?.session?.access_token || '';
-
       if (!token) {
         throw new Error('Tenés que iniciar sesión con Google para conectar TikTok.');
       }
-
       const respuesta=await fetch(`${SERVER_URL}/api/conectar`,{ 
         method:'POST', 
         headers:{
@@ -438,7 +414,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 
         body:JSON.stringify({username:usuario}) 
       });
-
       let resultado; try{ resultado=await respuesta.json(); } catch(e){ resultado={}; }
       if(!respuesta.ok||!resultado||!resultado.success){
         const err = new Error(resultado?.error||resultado?.message||`No se pudo conectar (${respuesta.status})`);
@@ -462,14 +437,10 @@ document.addEventListener('DOMContentLoaded', () => {
       if(btnConectar){ btnConectar.textContent=`Conectado @${usuario}`; btnConectar.style.background='#22c55e'; btnConectar.disabled=false; }
       toast(`Conectado @${usuario}`,false);
       setLiveBadge(true,`Conectado @${usuario}`);
-
       reproducirVoz(`Conectado correctamente. Estás usando la voz nativa del navegador, esperando comentarios.`);
-      
       conectarWebSockets(usuario);
       if(vieneDeConfirmacion){ cerrarModalPerfil(); ocultarOnboarding(); }
-
       setTimeout(() => navegarA('inicio'), 1200);
-
       return resultado;
     } catch(error){
       detenerContadorRender();
@@ -715,16 +686,11 @@ document.addEventListener('DOMContentLoaded', () => {
  function reproducirVoz(texto, audioUrl=null){
     if(switchVoz&&!switchVoz.checked){ detenerTodaVoz(); return; }
     if(switchOverlay&&!switchOverlay.checked){ detenerTodaVoz(); return; }
-    // 🧹 ACÁ ESTÁ EL ARREGLO - limpia emojis antes de todo
     texto = limpiarParaVoz(texto);
     if(!texto||!texto.trim()) return;
     if(/^\[.*?\]$/.test(texto.trim())) return;
     if(contieneBloqueada(texto)) { console.log('Bloqueada:', texto); return; }
-
-    // Si venía audio de Google con emojis, lo anulamos.
-    // Si no lo anulamos, te sigue diciendo "carita" aunque limpiemos el texto.
     audioUrl = null;
-
     if(audioUrl){
       try {
         const audio = new Audio(audioUrl);
@@ -739,7 +705,6 @@ document.addEventListener('DOMContentLoaded', () => {
         console.error("Error al instanciar audio de Google TTS URL:", e);
       }
     }
-
     const motorSeleccionado=inputMotorVoz?inputMotorVoz.value:'nativo';
     if(motorSeleccionado==='nativo'){ if(texto.length>180) texto=texto.substring(0,180); ttsQueue.push(texto); procesarColaNativa(); return; }
     if(texto.length>180) texto=texto.substring(0,180);
@@ -752,16 +717,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const texto=ttsQueue.shift();
     try{
       const utter=new SpeechSynthesisUtterance(texto);
-      
       utter.rate = parseFloat(inputVel?.value) || 1.0;
       utter.volume = getVolumenReal();
       utter.pitch = parseFloat(inputTono?.value) || 1.0;
-
       const mejorVoz = obtenerMejorVozNativa();
       if(mejorVoz) {
         utter.voice = mejorVoz;
       }
-
       utter.onend=()=>{ isSpeaking=false; setTimeout(procesarColaNativa,100); };
       utter.onerror=()=>{ isSpeaking=false; setTimeout(procesarColaNativa,200); };
       speechSynthesis.speak(utter);
@@ -790,7 +752,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!('speechSynthesis' in window)) return null;
     const voces = speechSynthesis.getVoices();
     if (!voces || voces.length === 0) return null;
-
     const vozPro = voces.find(v => 
       (v.lang.toLowerCase().includes('es') || v.lang.toLowerCase().includes('spa')) && 
       (v.name.toLowerCase().includes('google') || 
@@ -801,15 +762,11 @@ document.addEventListener('DOMContentLoaded', () => {
        v.name.toLowerCase().includes('laura') ||
        v.name.toLowerCase().includes('pablo'))
     );
-
     if (vozPro) return vozPro;
-
     const vozLatino = voces.find(v => v.lang.toLowerCase().includes('es-419') || v.lang.toLowerCase().includes('es-mx') || v.lang.toLowerCase().includes('es-us') || v.lang.toLowerCase().includes('es-ar'));
     if (vozLatino) return vozLatino;
-
     const vozEspanol = voces.find(v => v.lang.toLowerCase().includes('es'));
     if (vozEspanol) return vozEspanol;
-
     return voces[0];
   }
 
@@ -823,19 +780,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
   async function conectarWebSockets(streamer){
     if(socket){ socket.disconnect(); socket=null; }
-
     const clientAuth = window.supabaseAuth;
     if (!clientAuth) {
       throw new Error('No se pudo inicializar la autenticación de Google.');
     }
-
     const sessionRes = await clientAuth.auth.getSession();
     const token = sessionRes?.data?.session?.access_token || '';
-
     if (!token) {
       throw new Error('Tenés que iniciar sesión con Google para conectar TikTok.');
     }
-
     socket=io(SERVER_URL,{
       auth: { token: token },
       transports:['websocket','polling'],
@@ -844,7 +797,6 @@ document.addEventListener('DOMContentLoaded', () => {
       reconnectionAttempts:10,
       reconnectionDelay:2000
     });
-
     socket.on('connect',()=>{ const footer=document.getElementById('footer-status-text'); if(footer){ footer.innerText='● Conectado'; footer.style.color='#4ade80'; } socket.emit('join-stream-room',streamer); });
     socket.on('streamer-activo',(user)=>{ toast(`En vivo: @${user}`,false); const footer=document.getElementById('footer-status-text'); if(footer) footer.innerText=`● En vivo: @${user}`; setLiveBadge(true,`En vivo @${user}`); });
     socket.on('status',(data)=>{
@@ -852,30 +804,24 @@ document.addEventListener('DOMContentLoaded', () => {
       else { if(data.error&&estadoConexion){ estadoConexion.innerText=`El usuario @${data.user} no está en vivo, reintentando...`; estadoConexion.style.color='#f59e0b'; } }
     });
     socket.on('tts-limit-reached',(data)=>{ console.warn(data.mensaje); toast(data.mensaje,true); });
-    
     socket.on('new-chat',(data)=>{
       if(esDuplicadoCliente(data.usuario,data.mensaje)) return;
-      
       reproducirVoz(data.textoVoz||data.mensaje, data.audioUrl);
       sonarComentario();
-
       listaMensajes.push({ usuario: data.usuario || 'Usuario', mensaje: data.mensaje || '' });
       if(listaMensajes.length > 5000) listaMensajes.shift();
       actualizarBandejaComentarios();
     });
-
     socket.on('new-gift',(data)=>{
       const diamantes=data.diamondCount||data.diamonds||data.value||1;
       incrementarRegalos(1);
       onGift(diamantes);
-
       const modoProActivo = switchPriorizarPro ? switchPriorizarPro.checked : true;
       if (modoProActivo) {
         console.log('Regalo recibido: Sonido Pro activado, TTS silenciado.');
       } else {
         if(data.textoVoz||data.mensaje) reproducirVoz(data.textoVoz||data.mensaje, data.audioUrl);
       }
-
       listaMensajes.push({usuario:data.usuario||'Regalo',mensaje:data.mensaje || `Envió regalo (${diamantes} diamantes)`});
       if(listaMensajes.length>5000) listaMensajes.shift();
       actualizarBandejaComentarios();
@@ -885,9 +831,20 @@ document.addEventListener('DOMContentLoaded', () => {
       incrementarRegalos(1);
       onGift(diamantes); 
     });
-        // PUENTE STICKERS -> IFRAME stickers.html
+    // PUENTE STICKERS -> IFRAME stickers.html - CON DEDUPE
     socket.on('new-sticker', (data) => {
-      console.log('[STICKER LLEGÓ A SCRIPT.JS]', data?.stickerId, data?.img ? data.img.slice(0, 60) + '...' : 'SIN IMAGEN');
+      const sid = String(data?.stickerId || data?.stickerKey || '');
+      if (!sid) return;
+      const ahora = Date.now();
+      const ultimo = stickersVistosReciente.get(sid) || 0;
+      // Si el mismo sticker llegó hace menos de 1.5s, es el doble disparo de TikTok (chat+emote). Lo ignoramos.
+      // Si llega después, sí lo reenviamos, para que suene de nuevo.
+      if (ahora - ultimo < 1500) {
+        console.log('[STICKER] Duplicado rápido ignorado:', sid);
+        return;
+      }
+      stickersVistosReciente.set(sid, ahora);
+      console.log('[STICKER LLEGÓ A SCRIPT.JS]', sid, data?.img ? data.img.slice(0, 60) + '...' : 'SIN IMAGEN');
       const iframe = document.getElementById('iframe-stickers')
         || document.querySelector('iframe[src*="stickers.html"]')
         || document.querySelector('iframe[src*="stickers"]');
@@ -947,9 +904,7 @@ document.addEventListener('DOMContentLoaded', () => {
     btnEditarUsuario.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      
       navegarA('live');
-      
       setTimeout(() => {
         const inputLive = document.getElementById('input-tiktok-user');
         if (inputLive) {
@@ -986,66 +941,46 @@ document.addEventListener('DOMContentLoaded', () => {
     return new Promise(res => setTimeout(res, ms));
   }
 
-  // INICIALIZACIÓN Y RECUPERACIÓN DE SESIÓN
 async function runStartup() {
   if (!startupEl) return;
-
   setStartupProgress(5, 'Verificando servicios...');
   setStartupCheck('startup-google', 'loading', 'Verificando...');
-
   let session = null;
   let clientAuth = null;
-
   try {
-    // Esperar a que auth.js inicialice Supabase.
     for (let i = 0; i < 6; i++) {
       clientAuth = window.supabaseAuth;
       if (clientAuth) break;
       await esperar(500);
     }
-
     if (!clientAuth) {
       console.error('[AUTH] Supabase no se inicializó.');
       window.location.replace('login.html');
       return;
     }
-
-    // Recuperar la sesión.
     for (let i = 0; i < 5; i++) {
       const res = await clientAuth.auth.getSession();
-
       if (res?.error) throw res.error;
-
       if (res?.data?.session?.access_token) {
         session = res.data.session;
         break;
       }
-
       await esperar(500);
     }
-
-    // Sin sesión: ir al login, no dejar la pantalla bloqueada.
     if (!session?.access_token) {
       setStartupCheck('startup-google', 'error', 'Sesión no disponible');
-
       if (startupTitle) startupTitle.textContent = 'Necesitás iniciar sesión';
       if (startupDesc) startupDesc.textContent = 'Redirigiendo al inicio de sesión...';
-
       await esperar(700);
       window.location.replace('login.html');
       return;
     }
-
     setStartupCheck('startup-google', 'success', 'Conectado');
     setStartupProgress(30, 'Cuenta verificada...');
     await esperar(300);
-
     setStartupCheck('startup-tiktok', 'loading', 'Consultando vínculo...');
-
     let perfilVinculado = null;
-
         try {
-      // Helper: espera 90s y reintenta 4 veces hasta que Render despierte
       async function fetchVinculoConReintentos() {
         for (let intento = 1; intento <= 4; intento++) {
           try {
@@ -1070,16 +1005,13 @@ async function runStartup() {
         }
       }
       const resp = await fetchVinculoConReintentos();
-
       const resultado = await resp.json().catch(() => null);
-
       if (resp.status === 401 || resp.status === 403) {
   await clientAuth.auth.signOut();
   localStorage.clear();
   window.location.replace('login.html');
   return;
 }
-
       if (!resp.ok || !resultado || resultado.success !== true) {
         console.error('[ERROR CONSULTAR VÍNCULO]', {
           status: resp.status,
@@ -1087,25 +1019,18 @@ async function runStartup() {
         });
         throw new Error('No se pudo consultar tu vínculo. Revisá tu conexión.');
       }
-
       if (resultado.vinculado === true && resultado.profile) {
         perfilVinculado = resultado.profile;
         setStartupCheck('startup-tiktok', 'success', 'Encontrado');
       } else {
         setStartupCheck('startup-tiktok', 'success', 'Sin vínculo');
       }
-
     } catch (err) {
       console.warn('[CONSULTAR VÍNCULO]', err);
-
       setStartupCheck('startup-tiktok', 'error', 'No se pudo verificar');
-
       if (startupTitle) startupTitle.textContent = 'No se pudo verificar tu cuenta';
       if (startupDesc) startupDesc.textContent = err.message || 'Revisá tu conexión e intentá nuevamente.';
-
-      // Crear un botón para reintentar sin cerrar la sesión.
       let btnRetry = document.getElementById('startup-retry');
-
       if (!btnRetry) {
         btnRetry = document.createElement('button');
         btnRetry.id = 'startup-retry';
@@ -1113,61 +1038,44 @@ async function runStartup() {
         btnRetry.style.cssText = 'margin-top:16px;padding:12px 24px;border:0;border-radius:10px;background:#a855f7;color:white;font-weight:bold;cursor:pointer;';
         startupDesc?.parentElement?.appendChild(btnRetry);
       }
-
       btnRetry.onclick = () => {
         btnRetry.remove();
         startupEl.style.display = '';
         startupEl.style.opacity = '1';
         runStartup();
       };
-
       return;
     }
-
     setStartupProgress(60, 'Perfil procesado...');
     await esperar(300);
-
     setStartupCheck('startup-server', 'loading', 'Comprobando...');
     await esperar(300);
     setStartupCheck('startup-server', 'success', 'En línea');
-
     setStartupProgress(85, 'Casi listo...');
     await esperar(300);
-
     setStartupCheck('startup-comments', 'loading', 'Recuperando...');
     await esperar(300);
     setStartupCheck('startup-comments', 'success', 'Listo');
-
     setStartupProgress(100, 'Todo listo');
-
     if (startupTitle) startupTitle.textContent = 'Todo listo';
     if (startupDesc) startupDesc.textContent = 'Tu espacio está preparado.';
-
     await esperar(400);
-
     startupEl.style.transition = 'opacity 0.4s ease';
     startupEl.style.opacity = '0';
-
     setTimeout(() => {
       startupEl.style.display = 'none';
-
       if (perfilVinculado) {
         mostrarModalPerfil(perfilVinculado);
       } else {
         mostrarOnboarding();
       }
     }, 600);
-
   } catch (e) {
     console.error('[ERROR RECUPERANDO SESIÓN]', e);
-
     setStartupCheck('startup-google', 'error', 'No se pudo verificar');
-
     if (startupTitle) startupTitle.textContent = 'No se pudo verificar la sesión';
     if (startupDesc) startupDesc.textContent = 'Revisá tu conexión e intentá nuevamente.';
-
     let btnRetry = document.getElementById('startup-retry');
-
     if (!btnRetry) {
       btnRetry = document.createElement('button');
       btnRetry.id = 'startup-retry';
@@ -1175,7 +1083,6 @@ async function runStartup() {
       btnRetry.style.cssText = 'margin-top:16px;padding:12px 24px;border:0;border-radius:10px;background:#a855f7;color:white;font-weight:bold;cursor:pointer;';
       startupDesc?.parentElement?.appendChild(btnRetry);
     }
-
     btnRetry.onclick = () => {
       btnRetry.remove();
       startupEl.style.display = '';
