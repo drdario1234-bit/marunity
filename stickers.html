@@ -373,7 +373,7 @@ function save(){
     localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(items));
     const map = {};
     items.forEach((c,i)=>{ if(c.audioKey && c.activo!==false) map[c.id]={nombre:nameOf(c,i),inicio:c.inicio??0,fin:c.fin??MAX,audioKey:c.audioKey,categoria:c.categoria||'general'}; });
-    const msg = {type:'MARUNITY_STICKERS_MAP',owner:OWNER_KEY,mapa,updatedAt:Date.now()};
+    const msg = {type:'MARUNITY_STICKERS_MAP',owner:OWNER_KEY,map,updatedAt:Date.now()};
     window.parent?.postMessage(msg,'*'); bc?.postMessage(msg);
   }catch{}
 }
@@ -512,7 +512,7 @@ async function disparar(p={}){
 
   const rawId = p.stickerId ?? p.emoteId ?? p.id;
   if (!rawId) return;
-  const id = slug(rawId);
+  const id = slug(p.eventId || rawId);
   const cat = (p.isSuperfan || p.categoria === 'superfan') ? 'superfan' : 'general';
   const nextImg = safeImg(p.img || p.image || p.stickerUrl);
 
