@@ -651,12 +651,12 @@
   (function() {
     var historyStack = ['inicio'];
     var NUEVO_KEY = 'marunity_sticker_badge_seen_v1';
-    var bc = ('BroadcastChannel' in window) ? new BroadcastChannel('marunity_stickers_canal') : null;
+    var STICKER_CHANNEL = 'marunity_stickers_canal_default';
+    var bc = ('BroadcastChannel' in window) ? new BroadcastChannel(STICKER_CHANNEL) : null;
 
     function sincronizarHeaderStickers(panelId) {
       var btnHeader = document.getElementById('btn-header-stickers');
       if (!btnHeader) return;
-      // Solo visible en Inicio; oculto en Ajustes/Configuración y demás paneles
       btnHeader.style.display = (panelId === 'inicio') ? 'inline-flex' : 'none';
     }
 
@@ -702,6 +702,13 @@
 
       if (panelId === 'stickers') {
         marcarNuevoVisto();
+        var userActual = '';
+        try {
+          userActual = localStorage.getItem('texyiu_tiktok_user_confirmado') || localStorage.getItem('texyiu_tiktok_user') || '';
+        } catch (e) {}
+        if (userActual && window.MarUnityRouter && typeof window.MarUnityRouter.setStreamer === 'function') {
+          window.MarUnityRouter.setStreamer(userActual);
+        }
       }
       actualizarBotonesRuta();
     }
@@ -791,11 +798,22 @@
     window.MarUnityRouter = {
       irA: function(panelId) { mostrarPanel(panelId, true); },
       volver: volverRuta,
+      setStreamer: function(streamer) {
+        var clean = String(streamer || '').toLowerCase().replace(/^@/, '').trim();
+        var msg = { type: 'MARUNITY_SET_STREAMER', streamer: clean };
+        var iframe = document.getElementById('iframe-stickers');
+        if (iframe && iframe.contentWindow) iframe.contentWindow.postMessage(msg, '*');
+        if (bc) {
+          try { bc.postMessage(msg); } catch (e) {}
+        }
+      },
       emitirSticker: function(payload) {
         var msg = { type: 'MARUNITY_STICKER_EVENT', payload: payload };
         var iframe = document.getElementById('iframe-stickers');
         if (iframe && iframe.contentWindow) iframe.contentWindow.postMessage(msg, '*');
-        if (bc) bc.postMessage(msg);
+        if (bc) {
+          try { bc.postMessage(msg); } catch (e) {}
+        }
       }
     };
   })();
