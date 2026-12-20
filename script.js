@@ -885,6 +885,22 @@ document.addEventListener('DOMContentLoaded', () => {
       incrementarRegalos(1);
       onGift(diamantes); 
     });
+        // PUENTE STICKERS -> IFRAME stickers.html
+    socket.on('new-sticker', (data) => {
+      console.log('[STICKER LLEGÓ A SCRIPT.JS]', data?.stickerId, data?.img ? data.img.slice(0, 60) + '...' : 'SIN IMAGEN');
+      const iframe = document.getElementById('iframe-stickers')
+        || document.querySelector('iframe[src*="stickers.html"]')
+        || document.querySelector('iframe[src*="stickers"]');
+      if (iframe && iframe.contentWindow) {
+        iframe.contentWindow.postMessage({
+          type: 'MARUNITY_STICKER_EVENT',
+          payload: data
+        }, '*');
+        console.log('[STICKER] Reenviado al iframe stickers.html');
+      } else {
+        console.warn('[STICKER] No encontré el iframe de stickers.');
+      }
+    });
     socket.on('new-like',(data)=>{ const count = data?.likeCount || data?.count || data?.totalLikeCount || data?.diamondCount || 1; incrementarLikes(count); });
     socket.on('like',(data)=>{ const count = data?.likeCount || data?.count || data?.totalLikeCount || data?.diamondCount || 1; incrementarLikes(count); });
     socket.on('new-follow',(data)=>{ if(data.textoVoz) reproducirVoz(data.textoVoz, data.audioUrl); });
