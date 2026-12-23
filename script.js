@@ -831,19 +831,21 @@ document.addEventListener('DOMContentLoaded', () => {
       incrementarRegalos(1);
       onGift(diamantes); 
     });
-    // PUENTE STICKERS -> IFRAME stickers.html - CON DEDUPE
     socket.on('new-sticker', (data) => {
-      const sid = String(data?.stickerId || data?.stickerKey || '');
-      if (!sid) return;
-      const ahora = Date.now();
-      const ultimo = stickersVistosReciente.get(sid) || 0;
-      // Si el mismo sticker llegó hace menos de 1.5s, es el doble disparo de TikTok (chat+emote). Lo ignoramos.
-      // Si llega después, sí lo reenviamos, para que suene de nuevo.
-      if (ahora - ultimo < 1500) {
-        console.log('[STICKER] Duplicado rápido ignorado:', sid);
-        return;
-      }
-      stickersVistosReciente.set(sid, ahora);
+  const sid = String(data?.stickerId || data?.stickerKey || '');
+  if (!sid) return;
+  // YIU: SIN FRENO PARA EL SONIDO
+  // La tarjetita se crea 1 sola vez en stickers.html
+  // El sonido suena SIEMPRE, aunque manden 1000 veces
+  // Solo frenamos el duplicado exacto de TikTok que llega en <300ms
+  const clave = `${data?.uniqueId || 'anon'}-${sid}`;
+  const ahora = Date.now();
+  const ultimo = stickersVistosReciente.get(clave) || 0;
+  if (ahora - ultimo < 300) {
+    console.log('[STICKER] Duplicado exacto ignorado:', sid);
+    return;
+  }
+  stickersVistosReciente.set(clave, ahora);
       console.log('[STICKER LLEGÓ A SCRIPT.JS]', sid, data?.img ? data.img.slice(0, 60) + '...' : 'SIN IMAGEN');
       const iframe = document.getElementById('iframe-stickers')
         || document.querySelector('iframe[src*="stickers.html"]')
