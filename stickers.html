@@ -501,18 +501,10 @@ async function disparar(p={}){
   const evStreamer = p.streamer ? String(p.streamer).toLowerCase().replace(/^@/, '') : '';
   if (activeStreamer && evStreamer && activeStreamer !== evStreamer) return;
 
-  if (p.eventId){
-    if (seenEvents.has(p.eventId)) return;
-    seenEvents.add(p.eventId);
-    if (seenEvents.size > 300){
-      const first = seenEvents.values().next().value;
-      seenEvents.delete(first);
-    }
-  }
 
   const rawId = p.stickerId ?? p.emoteId ?? p.id;
   if (!rawId) return;
-  const id = slug(p.eventId || rawId);
+  const id = slug(rawId);
   const cat = (p.isSuperfan || p.categoria === 'superfan') ? 'superfan' : 'general';
   const nextImg = safeImg(p.img || p.image || p.stickerUrl);
 
