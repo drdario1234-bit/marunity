@@ -501,12 +501,14 @@ async function disparar(p={}){
   const evStreamer = p.streamer ? String(p.streamer).toLowerCase().replace(/^@/, '') : '';
   if (activeStreamer && evStreamer && activeStreamer !== evStreamer) return;
 
-
-  const rawId = p.stickerId ?? p.emoteId ?? p.id;
+  // Des-envolvé lo que manda TikTok
+  const e = p.emote || p.sticker || p;
+  const rawId = e.stickerId ?? e.emoteId ?? p.stickerId ?? p.emoteId ?? p.id;
   if (!rawId) return;
   const id = slug(rawId);
-  const cat = (p.isSuperfan || p.categoria === 'superfan') ? 'superfan' : 'general';
-  const nextImg = safeImg(p.img || p.image || p.stickerUrl);
+  const cat = (p.isSuperfan || e.isSuperfan || p.categoria === 'superfan') ? 'superfan' : 'general';
+  const nextImg = safeImg(e.img || e.image?.url || e.image_url || e.image || p.img || p.image?.url || p.image || p.stickerUrl);
+  const nombre = e.nombre || e.emoteName || p.nombre || `Sticker ${rawId}`;
 
   let i = items.findIndex(x => x.id === id);
   const esNuevo = i === -1;
@@ -514,7 +516,7 @@ async function disparar(p={}){
   if (esNuevo){
     items.push({
       id,
-      nombre: p.nombre || `Sticker ${rawId}`,
+      nombre,
       customName: '',
       categoria: cat,
       img: nextImg,
@@ -531,8 +533,16 @@ async function disparar(p={}){
     save();
     render();
   } else {
+    let changed = false;
     if (nextImg !== IMG && (!items[i].img || items[i].img === IMG)) {
       items[i].img = nextImg;
+      changed = true;
+    }
+    if (!items[i].nombre && nombre) {
+      items[i].nombre = nombre;
+      changed = true;
+    }
+    if (changed) {
       save();
       render();
     }
@@ -787,21 +797,17 @@ function borrarGrab(silent=false){ clearInterval(recTimer); recState='idle'; rec
 function volver(){ if(window.parent!==window){window.parent.postMessage({type:'MARUNITY_STICKERS_CLOSE'},'*');return;} history.length>1?history.back():scrollTo(0,0); }
 let tt=null; function toast(m){ const t=document.getElementById('toast'); t.textContent=m; t.style.display='block'; clearTimeout(tt); tt=setTimeout(()=>t.style.display='none',1800); }
 
+function handleBusMessage(d){
+  if (!d || typeof d !== 'object') return;
+  if (d.type === 'MARUNITY_STICKER_EVENT') disparar(d.payload || d);
+  if (d.type === 'MARUNITY_CHAT_EVENT') disparar(d.payload || d);
+  if (d.type === 'MARUNITY_SET_STREAMER') setStreamer(d.streamer);
+}
 function setStreamer(s){ activeStreamer = s ? String(s).toLowerCase().replace(/^@/, '') : ''; }
-window.addEventListener('message', e=>{
-  const d = e.data;
-  if (!d || typeof d !== 'object') return;
-  if (d.type === 'MARUNITY_STICKER_EVENT') disparar(d.payload || d);
-  if (d.type === 'MARUNITY_SET_STREAMER') setStreamer(d.streamer);
-});
-if(bc) bc.onmessage = e=>{
-  const d = e.data;
-  if (!d || typeof d !== 'object') return;
-  if (d.type === 'MARUNITY_STICKER_EVENT') disparar(d.payload || d);
-  if (d.type === 'MARUNITY_SET_STREAMER') setStreamer(d.streamer);
-};
+window.addEventListener('message', e=>handleBusMessage(e.data));
+if(bc) bc.onmessage = e=>handleBusMessage(e.data);
 window.MarUnityStickers = { disparar, setStreamer };
 load();
 </script>
 </body>
-</html> 
+</html>
